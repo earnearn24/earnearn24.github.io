@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가위바위보 게임</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; background: #f4f6fb; color: #222;
+         display: flex; justify-content: center; padding: 30px 12px; margin: 0; }
+  .box { background: #fff; border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,.08);
+         padding: 24px; width: 100%; max-width: 460px; text-align: center; }
+  h1 { margin: 0 0 8px; font-size: 26px; }
+  .rule { font-size: 13px; color: #666; margin-bottom: 18px; }
+  .board { display: flex; justify-content: space-around; align-items: center;
+           background: #eef2ff; border-radius: 12px; padding: 14px; }
+  .who { font-size: 15px; color: #555; }
+  .num { font-size: 40px; font-weight: bold; }
+  .vs { font-size: 18px; color: #888; }
+  .round { margin: 12px 0; font-size: 16px; }
+  .buttons button { font-size: 36px; width: 90px; height: 90px; margin: 6px;
+                    border: 2px solid #ccd; border-radius: 14px; background: #fff; cursor: pointer; }
+  .buttons button:hover:not(:disabled) { background: #f0f4ff; }
+  .buttons button:disabled { opacity: .4; cursor: default; }
+  .buttons small { display: block; font-size: 13px; }
+  .result { min-height: 54px; margin: 14px 0; font-size: 18px; }
+  .final { font-size: 24px; font-weight: bold; }
+  #restart { font-size: 16px; padding: 10px 22px; border: none; border-radius: 10px;
+             background: #4a63e7; color: #fff; cursor: pointer; }
+  ol { text-align: left; font-size: 14px; color: #444; max-height: 160px; overflow-y: auto; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>✊✌️🖐 가위바위보</h1>
+  <div class="rule">최대 10판 · 6승 먼저 하면 승리 · 비긴 판도 1판으로 셈 · 10판 후 같은 점수면 무승부</div>
+
+  <div class="board">
+    <div><div class="who">나</div><div class="num" id="me">0</div></div>
+    <div class="vs">:</div>
+    <div><div class="who">컴퓨터</div><div class="num" id="com">0</div></div>
+  </div>
+  <div class="round" id="round">1 / 10 판째</div>
+
+  <div class="buttons">
+    <button data-pick="0">✌️<small>가위</small></button>
+    <button data-pick="1">✊<small>바위</small></button>
+    <button data-pick="2">🖐<small>보</small></button>
+  </div>
+
+  <div class="result" id="result">가위, 바위, 보 중 하나를 고르세요!</div>
+  <button id="restart">다시 시작</button>
+  <ol id="log"></ol>
+</div>
+
+<script>
+  const NAMES = ["가위 ✌️", "바위 ✊", "보 🖐"];
+  const MAX_ROUNDS = 10, WIN_SCORE = 6;
+  let me, com, played, over;
+
+  function start() {
+    me = 0; com = 0; played = 0; over = false;
+    document.getElementById("log").innerHTML = "";
+    document.getElementById("result").textContent = "가위, 바위, 보 중 하나를 고르세요!";
+    setButtons(true);
+    draw();
+  }
+
+  function draw() {
+    document.getElementById("me").textContent = me;
+    document.getElementById("com").textContent = com;
+    document.getElementById("round").textContent = over
+      ? "게임 끝 (" + played + "판 진행)"
+      : (played + 1) + " / " + MAX_ROUNDS + " 판째";
+  }
+
+  function setButtons(on) {
+    document.querySelectorAll(".buttons button").forEach(b => b.disabled = !on);
+  }
+
+  function play(pick) {
+    if (over) return;
+    const c = Math.floor(Math.random() * 3);
+    played++;
+    let text;
+    // (내 것 - 컴퓨터 것 + 3) % 3 : 0이면 비김, 1이면 내가 이김, 2이면 짐
+    const diff = (pick - c + 3) % 3;
+    if (diff === 0) text = "비겼어요";
+    else if (diff === 1) { me++; text = "이겼어요! 🎉"; }
+    else { com++; text = "졌어요 😢"; }
+
+    const msg = "나: " + NAMES[pick] + " vs 컴퓨터: " + NAMES[c] + " → " + text;
+    const li = document.createElement("li");
+    li.textContent = msg;
+    document.getElementById("log").prepend(li);
+
+    let final = "";
+    if (me >= WIN_SCORE) final = "🏆 최종 승리! 6승을 먼저 했어요!";
+    else if (com >= WIN_SCORE) final = "💻 컴퓨터가 6승을 먼저 했어요. 최종 패배!";
+    else if (played >= MAX_ROUNDS) {
+      if (me > com) final = "🏆 10판 끝! " + me + ":" + com + " 로 최종 승리!";
+      else if (me < com) final = "💻 10판 끝! " + me + ":" + com + " 로 최종 패배!";
+      else final = "🤝 10판 끝! " + me + ":" + com + " 무승부!";
+    }
+
+    const box = document.getElementById("result");
+    box.textContent = msg;
+    if (final) {
+      over = true;
+      setButtons(false);
+      const f = document.createElement("div");
+      f.className = "final";
+      f.textContent = final;
+      box.appendChild(f);
+    }
+    draw();
+  }
+
+  document.querySelectorAll(".buttons button").forEach(b =>
+    b.addEventListener("click", () => play(Number(b.dataset.pick))));
+  document.getElementById("restart").addEventListener("click", start);
+  start();
+</script>
+</body>
+</html>
